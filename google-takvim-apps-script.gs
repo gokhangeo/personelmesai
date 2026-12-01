@@ -30,6 +30,7 @@ function doPost(e) {
   try {
     const veri = JSON.parse(e.postData.contents);
     if (veri.anahtar !== ANAHTAR) return cevap({ ok: false, hata: 'yetkisiz' });
+    if (veri.islem === 'oku') return cevap({ ok: true, olaylar: googleOlaylariOku() });
     const sonuc = senkronize(veri.gorevler || []);
     return cevap(Object.assign({ ok: true }, sonuc));
   } catch (err) {
@@ -39,6 +40,32 @@ function doPost(e) {
 
 function doGet() {
   return cevap({ ok: true, mesaj: 'Müdür Ajandası Google Takvim bağlantısı çalışıyor.' });
+}
+
+/** Google Takvim'e doğrudan (Gmail/telefon) eklenen etkinlikleri döndürür.
+ *  Ajandadan aktarılanlar (ETIKET'li olanlar) hariç tutulur. */
+function googleOlaylariOku() {
+  const tz = 'Europe/Istanbul';
+  const bas = new Date(); bas.setMonth(bas.getMonth() - 2); bas.setDate(1);
+  const bit = new Date(); bit.setMonth(bit.getMonth() + 12);
+  const f = (d, k) => Utilities.formatDate(d, tz, k);
+  return CalendarApp.getDefaultCalendar().getEvents(bas, bit)
+    .filter(e => !e.getTag(ETIKET))
+    .map(e => {
+      const tumGun = e.isAllDayEvent();
+      return {
+        id: 'g_' + e.getId() + '_' + e.getStartTime().getTime(),
+        kaynak: 'google',
+        baslik: e.getTitle() || '(başlıksız)',
+        kategori: 'Google Takvim',
+        tarih: f(e.getStartTime(), 'yyyy-MM-dd'),
+        tumGun: tumGun,
+        baslangic: tumGun ? '' : f(e.getStartTime(), 'HH:mm'),
+        bitis: tumGun ? '' : f(e.getEndTime(), 'HH:mm'),
+        yer: e.getLocation() || '',
+        aciklama: e.getDescription() || ''
+      };
+    });
 }
 
 function zamanliSenkron() {
