@@ -2950,5 +2950,13 @@
     "tarih": "2026-12-02",
     "saatAraligi": "08:00 - 10:00",
     "neden": "HASTANE"
+  },
+  {
+    "id": 1796205968241,
+    "adSoyad": "HÜSEYİN KURT",
+    "izinTuru": "Saatlik",
+    "tarih": "2026-12-02",
+    "saatAraligi": "13:00 - 14:00",
+    "neden": "ARAZİ KONTROL"
   }
 ]
