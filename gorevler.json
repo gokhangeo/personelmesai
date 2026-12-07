@@ -298,5 +298,17 @@
     "yer": "",
     "aciklama": "",
     "tamamlandi": false
+  },
+  {
+    "id": "1796648492579",
+    "baslik": "MERA KOMİSYONU",
+    "kategori": "Toplantı",
+    "tarih": "2026-12-11",
+    "tumGun": false,
+    "baslangic": "10:00",
+    "bitis": "11:00",
+    "yer": "",
+    "aciklama": "",
+    "tamamlandi": false
   }
 ]
