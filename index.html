@@ -643,50 +643,91 @@ document.addEventListener('DOMContentLoaded', () => {
     // ==========================================
     document.getElementById('btn-download-blank-plan').addEventListener('click', () => {
         const wb = XLSX.utils.book_new();
+        const aylar = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+        const ILK_AY_SATIRI = 7;           // Ocak satırı (0 tabanlı)
+        const TOPLAM_SATIRI = ILK_AY_SATIRI + 12;
+        const LISTE_SATIRI = TOPLAM_SATIRI + 2;
+        const GUN_SUTUNU = 37;             // en uzun ay: Pazar başlayan 31 gün
+        const SAYI_SUTUNU = GUN_SUTUNU + 1;
+        const kisaGunler = ['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
+        const ayKaymasi = m => (new Date(PLAN_YILI, m, 1).getDay() + 6) % 7; // Pazartesi = 0
+        const gunSutunu = (m, g) => 1 + ayKaymasi(m) + (g - 1);
+        const col = c => XLSX.utils.encode_col(c);
+
         const ws_data = [
             [`MERSİN KADASTRO MÜDÜRLÜĞÜ ${PLAN_YILI} YILI YILLIK İZİN PLANLAMA ÇİZELGESİ`],
             ["Personel Adı Soyadı:", "__________________________"],
             ["Sicil No:", "__________________________"],
             ["Ünvanı:", "__________________________"],
             [],
-            ["AY", "GÜNLER (Planlanan izin tarihlerini işaretleyiniz)"]
+            ["", "Planlanan izin günlerinin üzerine X yazınız. Gün sayısı ve tarihler otomatik hesaplanır."],
+            ["AY", ...Array.from({length:GUN_SUTUNU}, (_, i) => kisaGunler[i % 7]), "Gün"]
         ];
-
-        const aylar = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
         aylar.forEach((ay, m) => {
-            let row = [ay];
+            const row = [ay];
             const ayGunSayisi = new Date(PLAN_YILI, m + 1, 0).getDate();
-            for(let i=1; i<=31; i++) row.push(i <= ayGunSayisi ? i : '');
+            for (let g = 1; g <= ayGunSayisi; g++) row[gunSutunu(m, g)] = g;
             ws_data.push(row);
         });
+        ws_data.push(["TOPLAM"]);
+        ws_data.push([]);
+        ws_data.push(["SEÇİLEN İZİN GÜNLERİ"]);
+        aylar.forEach(ay => ws_data.push([ay]));
         ws_data.push([], ["Onay:", "........................................"]);
 
         const ws = XLSX.utils.aoa_to_sheet(ws_data);
         const wscols = [{wch:22}];
-        for(let i=0; i<31; i++) wscols.push({wch:4});
+        for(let i=0; i<GUN_SUTUNU; i++) wscols.push({wch:4});
+        wscols.push({wch:6});
         ws['!cols'] = wscols;
-        // Başlık, ad-soyad/ünvan çizgileri ve "GÜNLER" başlığı tam görünsün
         ws['!merges'] = [
-            { s: {r:0, c:0}, e: {r:0, c:31} },
+            { s: {r:0, c:0}, e: {r:0, c:SAYI_SUTUNU} },
             { s: {r:1, c:1}, e: {r:1, c:15} },
             { s: {r:2, c:1}, e: {r:2, c:15} },
             { s: {r:3, c:1}, e: {r:3, c:15} },
-            { s: {r:5, c:1}, e: {r:5, c:31} }
+            { s: {r:5, c:1}, e: {r:5, c:SAYI_SUTUNU} },
+            { s: {r:LISTE_SATIRI, c:0}, e: {r:LISTE_SATIRI, c:SAYI_SUTUNU} }
         ];
         ws['A1'].s = { font: { bold: true, sz: 14 }, alignment: { horizontal: 'center' } };
-        ['A2','A3','A4','A6','B6'].forEach(r => { if (ws[r]) ws[r].s = { font: { bold: true } }; });
+        ['A2','A3','A4'].forEach(r => { if (ws[r]) ws[r].s = { font: { bold: true } }; });
+        ws['B6'].s = { font: { italic: true, color: { rgb: '595959' } } };
 
-        // Gün hücrelerini renklendir: resmi tatil kırmızı, arife turuncu, hafta sonu gri
         const ince = { style: 'thin', color: { rgb: 'BFBFBF' } };
         const kenar = { top: ince, bottom: ince, left: ince, right: ince };
-        const ILK_AY_SATIRI = 6;
+        const baslikStil = { font: { bold: true }, alignment: { horizontal: 'center' }, border: kenar, fill: { patternType: 'solid', fgColor: { rgb: 'DDEBF7' } } };
+        for (let c = 0; c <= SAYI_SUTUNU; c++) ws[XLSX.utils.encode_cell({ r: ILK_AY_SATIRI - 1, c })].s = baslikStil;
+
+        aylar.forEach((ay, m) => {
+            const r = ILK_AY_SATIRI + m, satir = r + 1;
+            ws[XLSX.utils.encode_cell({ r, c: 0 })].s = { font: { bold: true }, border: kenar };
+            // Ay içindeki işaretli gün sayısı
+            ws[XLSX.utils.encode_cell({ r, c: SAYI_SUTUNU })] = { t: 'n', f: `COUNTIF(B${satir}:${col(GUN_SUTUNU)}${satir},"X")`,
+                s: { font: { bold: true }, alignment: { horizontal: 'center' }, border: kenar } };
+            // Seçilen tarihlerin listesi (ör. 15.03, 16.03)
+            const ayStr = String(m + 1).padStart(2, '0');
+            const ayGunSayisi = new Date(PLAN_YILI, m + 1, 0).getDate();
+            const parcalar = [];
+            for (let g = 1; g <= ayGunSayisi; g++) parcalar.push(`IF(UPPER(${col(gunSutunu(m, g))}${satir})="X",", ${String(g).padStart(2,'0')}.${ayStr}","")`);
+            const lr = LISTE_SATIRI + 1 + m;
+            ws[XLSX.utils.encode_cell({ r: lr, c: 0 })].s = { font: { bold: true } };
+            ws[XLSX.utils.encode_cell({ r: lr, c: 1 })] = { t: 's', f: `MID(${parcalar.join('&')},3,500)` };
+        });
+        ws[XLSX.utils.encode_cell({ r: TOPLAM_SATIRI, c: 0 })].s = { font: { bold: true }, border: kenar };
+        ws[XLSX.utils.encode_cell({ r: TOPLAM_SATIRI, c: SAYI_SUTUNU })] = { t: 'n',
+            f: `SUM(${col(SAYI_SUTUNU)}${ILK_AY_SATIRI + 1}:${col(SAYI_SUTUNU)}${ILK_AY_SATIRI + 12})`,
+            s: { font: { bold: true, color: { rgb: 'C00000' } }, alignment: { horizontal: 'center' }, border: kenar, fill: { patternType: 'solid', fgColor: { rgb: 'DDEBF7' } } } };
+        ws[XLSX.utils.encode_cell({ r: LISTE_SATIRI, c: 0 })].s = { font: { bold: true } };
+        ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: ws_data.length, c: SAYI_SUTUNU } });
+
+        // Gün hücrelerini renklendir: resmi tatil kırmızı, arife turuncu, hafta sonu gri
         aylar.forEach((ay, m) => {
             const ayGunSayisi = new Date(PLAN_YILI, m + 1, 0).getDate();
-            for (let g = 1; g <= 31; g++) {
-                const ref = XLSX.utils.encode_cell({ r: ILK_AY_SATIRI + m, c: g });
+            for (let c = 1; c <= GUN_SUTUNU; c++) {
+                const g = c - 1 - ayKaymasi(m) + 1;
+                const ref = XLSX.utils.encode_cell({ r: ILK_AY_SATIRI + m, c });
                 if (!ws[ref]) ws[ref] = { t: 's', v: '' };
                 let dolgu = null, yazi = { color: { rgb: '000000' } };
-                if (g > ayGunSayisi) {
+                if (g < 1 || g > ayGunSayisi) {
                     dolgu = 'D9D9D9';
                 } else {
                     const tarihStr = `${PLAN_YILI}-${String(m+1).padStart(2,'0')}-${String(g).padStart(2,'0')}`;
