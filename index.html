@@ -693,6 +693,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (tatil && !tatil.yarim) { dolgu = 'F8CBAD'; yazi = { bold: true, color: { rgb: 'C00000' } }; }
                     else if (tatil && tatil.yarim) { dolgu = 'FFE699'; yazi = { bold: true, color: { rgb: 'C65911' } }; }
                     else if (hg === 0 || hg === 6) { dolgu = 'E7E6E6'; yazi = { color: { rgb: '7F7F7F' } }; }
+                    if (tatil) {
+                        // Not gizli: yalnızca hücrenin üzerine gelince/tıklayınca görünür
+                        ws[ref].c = [{ a: 'Takvim', t: tatil.ad + (tatil.yarim ? ' (yarım gün)' : '') }];
+                        ws[ref].c.hidden = true;
+                    }
                 }
                 ws[ref].s = { border: kenar, alignment: { horizontal: 'center' }, font: yazi };
                 if (dolgu) ws[ref].s.fill = { patternType: 'solid', fgColor: { rgb: dolgu } };
