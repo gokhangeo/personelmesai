@@ -143,6 +143,10 @@
         .day-number { font-weight: bold; margin-bottom: 5px; }
         .day-cell.other-month { color: #ccc; background-color: #fafafa; }
         .day-cell.today { background-color: var(--today-bg); }
+        .day-cell.resmi-tatil { background-color: #fdecea; }
+        .day-cell.yarim-tatil { background-color: #fff4e5; }
+        .tatil-etiket { font-size: 0.7rem; color: #c62828; font-weight: 600; margin-bottom: 3px; }
+        .day-cell.yarim-tatil .tatil-etiket { color: #e65100; }
         
         /* İZİN ETİKETLERİ */
         .izin-entry {
@@ -301,7 +305,7 @@
                 📋 Müdür Ajandası
             </button>
             <button id="btn-download-blank-plan" class="btn-action btn-download-plan">
-                📄 2026 Boş Yıllık İzin Çizelgesi İndir
+                📄 2027 Boş Yıllık İzin Çizelgesi İndir
             </button>
         </div>
     </div>
@@ -394,7 +398,7 @@
                 <div class="radio-group">
                     <label><input type="radio" name="izinTuru" value="Günlük" checked> Günlük</label>
                     <label><input type="radio" name="izinTuru" value="Saatlik"> Saatlik</label>
-                    <label><input type="radio" name="izinTuru" value="Yıllık İzin"> Yıllık İzin (2026)</label>
+                    <label><input type="radio" name="izinTuru" value="Yıllık İzin"> Yıllık İzin (2027)</label>
                 </div>
             </div>
 
@@ -572,6 +576,48 @@ document.addEventListener('DOMContentLoaded', () => {
     const tarihAraligiWrapper = document.getElementById('tarih-araligi-wrapper');
     const saatlikAlan = document.getElementById('saatlik-alan');
     
+    // --- RESMİ TATİLLER (2026-2027) ---
+    // yarim: true => arife/öncesi gün, saat 13:00'ten itibaren yarım gün tatil
+    const RESMI_TATILLER = {
+        // 2026
+        '2026-01-01': { ad: 'Yılbaşı' },
+        '2026-03-19': { ad: 'Ramazan Bayramı Arifesi', yarim: true },
+        '2026-03-20': { ad: 'Ramazan Bayramı 1. Gün' },
+        '2026-03-21': { ad: 'Ramazan Bayramı 2. Gün' },
+        '2026-03-22': { ad: 'Ramazan Bayramı 3. Gün' },
+        '2026-04-23': { ad: 'Ulusal Egemenlik ve Çocuk Bayramı' },
+        '2026-05-01': { ad: 'Emek ve Dayanışma Günü' },
+        '2026-05-19': { ad: "Atatürk'ü Anma, Gençlik ve Spor Bayramı" },
+        '2026-05-26': { ad: 'Kurban Bayramı Arifesi', yarim: true },
+        '2026-05-27': { ad: 'Kurban Bayramı 1. Gün' },
+        '2026-05-28': { ad: 'Kurban Bayramı 2. Gün' },
+        '2026-05-29': { ad: 'Kurban Bayramı 3. Gün' },
+        '2026-05-30': { ad: 'Kurban Bayramı 4. Gün' },
+        '2026-07-15': { ad: 'Demokrasi ve Millî Birlik Günü' },
+        '2026-08-30': { ad: 'Zafer Bayramı' },
+        '2026-10-28': { ad: 'Cumhuriyet Bayramı Arifesi', yarim: true },
+        '2026-10-29': { ad: 'Cumhuriyet Bayramı' },
+        // 2027
+        '2027-01-01': { ad: 'Yılbaşı' },
+        '2027-03-08': { ad: 'Ramazan Bayramı Arifesi', yarim: true },
+        '2027-03-09': { ad: 'Ramazan Bayramı 1. Gün' },
+        '2027-03-10': { ad: 'Ramazan Bayramı 2. Gün' },
+        '2027-03-11': { ad: 'Ramazan Bayramı 3. Gün' },
+        '2027-04-23': { ad: 'Ulusal Egemenlik ve Çocuk Bayramı' },
+        '2027-05-01': { ad: 'Emek ve Dayanışma Günü' },
+        '2027-05-15': { ad: 'Kurban Bayramı Arifesi', yarim: true },
+        '2027-05-16': { ad: 'Kurban Bayramı 1. Gün' },
+        '2027-05-17': { ad: 'Kurban Bayramı 2. Gün' },
+        '2027-05-18': { ad: 'Kurban Bayramı 3. Gün' },
+        '2027-05-19': { ad: "Kurban Bayramı 4. Gün / Atatürk'ü Anma, Gençlik ve Spor Bayramı" },
+        '2027-07-15': { ad: 'Demokrasi ve Millî Birlik Günü' },
+        '2027-08-30': { ad: 'Zafer Bayramı' },
+        '2027-10-28': { ad: 'Cumhuriyet Bayramı Arifesi', yarim: true },
+        '2027-10-29': { ad: 'Cumhuriyet Bayramı' }
+    };
+    const PLAN_YILI = 2027;
+    const gunAdlari = ['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
+
     // --- STATE (DURUM) ---
     let currentDate = new Date();
     let izinKayitlari = [];
@@ -597,7 +643,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('btn-download-blank-plan').addEventListener('click', () => {
         const wb = XLSX.utils.book_new();
         const ws_data = [
-            ["MERSİN KADASTRO MÜDÜRLÜĞÜ 2026 YILI YILLIK İZİN PLANLAMA ÇİZELGESİ"],
+            [`MERSİN KADASTRO MÜDÜRLÜĞÜ ${PLAN_YILI} YILI YILLIK İZİN PLANLAMA ÇİZELGESİ`],
             ["Personel Adı Soyadı:", "__________________________"],
             ["Ünvanı:", "__________________________"],
             [],
@@ -610,6 +656,13 @@ document.addEventListener('DOMContentLoaded', () => {
             for(let i=1; i<=31; i++) row.push(i);
             ws_data.push(row);
         });
+        ws_data.push([], [`${PLAN_YILI} YILI RESMİ TATİL GÜNLERİ (yıllık izinden düşülmez)`]);
+        Object.keys(RESMI_TATILLER).filter(t => t.startsWith(PLAN_YILI + '-')).forEach(t => {
+            const [y, m, g] = t.split('-').map(Number);
+            const gun = gunAdlari[new Date(y, m - 1, g).getDay()];
+            const tatil = RESMI_TATILLER[t];
+            ws_data.push([`${String(g).padStart(2,'0')}.${String(m).padStart(2,'0')}.${y}`, `${gun} - ${tatil.ad}${tatil.yarim ? ' (13:00\'ten itibaren yarım gün)' : ''}`]);
+        });
         ws_data.push([], ["Onay:", "........................................"]);
 
         const ws = XLSX.utils.aoa_to_sheet(ws_data);
@@ -618,8 +671,8 @@ document.addEventListener('DOMContentLoaded', () => {
         ws['!cols'] = wscols;
         ws['!merges'] = [{ s: {r:0, c:0}, e: {r:0, c:10} }]; 
 
-        XLSX.utils.book_append_sheet(wb, ws, "2026_Planlama");
-        XLSX.writeFile(wb, "Mersin_Kadastro_2026_Yillik_Izin_Cizelgesi.xlsx");
+        XLSX.utils.book_append_sheet(wb, ws, `${PLAN_YILI}_Planlama`);
+        XLSX.writeFile(wb, `Mersin_Kadastro_${PLAN_YILI}_Yillik_Izin_Cizelgesi.xlsx`);
     });
 
     // ==========================================
@@ -858,6 +911,15 @@ document.addEventListener('DOMContentLoaded', () => {
             numDiv.textContent = d;
             cell.appendChild(numDiv);
 
+            const tatil = RESMI_TATILLER[dateStr];
+            if (tatil) {
+                cell.classList.add(tatil.yarim ? 'yarim-tatil' : 'resmi-tatil');
+                const tDiv = document.createElement('div');
+                tDiv.className = 'tatil-etiket';
+                tDiv.textContent = tatil.yarim ? `${tatil.ad} (½)` : tatil.ad;
+                cell.appendChild(tDiv);
+            }
+
             const gununIzinleri = izinKayitlari.filter(i => i.tarih === dateStr);
             gununIzinleri.forEach(izin => {
                 const div = document.createElement('div');
@@ -1007,6 +1069,11 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             for (let d = new Date(baslangic); d <= bitis; d.setDate(d.getDate() + 1)) {
+                // Hafta sonu ve tam gün resmi tatiller yıllık izinden düşülmez
+                const gunStr = d.toISOString().split('T')[0];
+                const haftaGunu = d.getUTCDay();
+                const tatil = RESMI_TATILLER[gunStr];
+                if (haftaGunu === 0 || haftaGunu === 6 || (tatil && !tatil.yarim)) continue;
                 yeniKayitlar.push({
                     id: Date.now() + Math.random(),
                     adSoyad,
@@ -1015,6 +1082,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     saatAraligi: '',
                     neden
                 });
+            }
+            if (yeniKayitlar.length === 0) {
+                statusDiv.textContent = 'Seçilen aralıkta iş günü yok (hafta sonu / resmi tatil)!';
+                return;
             }
         } else {
             const tarih = document.getElementById('izin-tarihi').value;
