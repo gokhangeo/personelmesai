@@ -646,6 +646,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const ws_data = [
             [`MERSİN KADASTRO MÜDÜRLÜĞÜ ${PLAN_YILI} YILI YILLIK İZİN PLANLAMA ÇİZELGESİ`],
             ["Personel Adı Soyadı:", "__________________________"],
+            ["Sicil No:", "__________________________"],
             ["Ünvanı:", "__________________________"],
             [],
             ["AY", "GÜNLER (Planlanan izin tarihlerini işaretleyiniz)"]
@@ -669,15 +670,16 @@ document.addEventListener('DOMContentLoaded', () => {
             { s: {r:0, c:0}, e: {r:0, c:31} },
             { s: {r:1, c:1}, e: {r:1, c:15} },
             { s: {r:2, c:1}, e: {r:2, c:15} },
-            { s: {r:4, c:1}, e: {r:4, c:31} }
+            { s: {r:3, c:1}, e: {r:3, c:15} },
+            { s: {r:5, c:1}, e: {r:5, c:31} }
         ];
         ws['A1'].s = { font: { bold: true, sz: 14 }, alignment: { horizontal: 'center' } };
-        ['A2','A3','A5','B5'].forEach(r => { if (ws[r]) ws[r].s = { font: { bold: true } }; });
+        ['A2','A3','A4','A6','B6'].forEach(r => { if (ws[r]) ws[r].s = { font: { bold: true } }; });
 
         // Gün hücrelerini renklendir: resmi tatil kırmızı, arife turuncu, hafta sonu gri
         const ince = { style: 'thin', color: { rgb: 'BFBFBF' } };
         const kenar = { top: ince, bottom: ince, left: ince, right: ince };
-        const ILK_AY_SATIRI = 5;
+        const ILK_AY_SATIRI = 6;
         aylar.forEach((ay, m) => {
             const ayGunSayisi = new Date(PLAN_YILI, m + 1, 0).getDate();
             for (let g = 1; g <= 31; g++) {
