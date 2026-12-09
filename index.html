@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mersin Kadastro - İzin Takip Sistemi</title>
     <!-- SheetJS (Excel okuma/yazma) kütüphanesi -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- xlsx-js-style: SheetJS ile uyumlu, hücre renklendirmeyi destekler -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
     <style>
         :root {
             --primary-color: #007bff;
@@ -651,25 +652,53 @@ document.addEventListener('DOMContentLoaded', () => {
         ];
 
         const aylar = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
-        aylar.forEach(ay => {
-            let row = [ay]; 
-            for(let i=1; i<=31; i++) row.push(i);
+        aylar.forEach((ay, m) => {
+            let row = [ay];
+            const ayGunSayisi = new Date(PLAN_YILI, m + 1, 0).getDate();
+            for(let i=1; i<=31; i++) row.push(i <= ayGunSayisi ? i : '');
             ws_data.push(row);
-        });
-        ws_data.push([], [`${PLAN_YILI} YILI RESMİ TATİL GÜNLERİ (yıllık izinden düşülmez)`]);
-        Object.keys(RESMI_TATILLER).filter(t => t.startsWith(PLAN_YILI + '-')).forEach(t => {
-            const [y, m, g] = t.split('-').map(Number);
-            const gun = gunAdlari[new Date(y, m - 1, g).getDay()];
-            const tatil = RESMI_TATILLER[t];
-            ws_data.push([`${String(g).padStart(2,'0')}.${String(m).padStart(2,'0')}.${y}`, `${gun} - ${tatil.ad}${tatil.yarim ? ' (13:00\'ten itibaren yarım gün)' : ''}`]);
         });
         ws_data.push([], ["Onay:", "........................................"]);
 
         const ws = XLSX.utils.aoa_to_sheet(ws_data);
-        const wscols = [{wch:15}];
-        for(let i=0; i<31; i++) wscols.push({wch:3});
+        const wscols = [{wch:22}];
+        for(let i=0; i<31; i++) wscols.push({wch:4});
         ws['!cols'] = wscols;
-        ws['!merges'] = [{ s: {r:0, c:0}, e: {r:0, c:10} }]; 
+        // Başlık, ad-soyad/ünvan çizgileri ve "GÜNLER" başlığı tam görünsün
+        ws['!merges'] = [
+            { s: {r:0, c:0}, e: {r:0, c:31} },
+            { s: {r:1, c:1}, e: {r:1, c:15} },
+            { s: {r:2, c:1}, e: {r:2, c:15} },
+            { s: {r:4, c:1}, e: {r:4, c:31} }
+        ];
+        ws['A1'].s = { font: { bold: true, sz: 14 }, alignment: { horizontal: 'center' } };
+        ['A2','A3','A5','B5'].forEach(r => { if (ws[r]) ws[r].s = { font: { bold: true } }; });
+
+        // Gün hücrelerini renklendir: resmi tatil kırmızı, arife turuncu, hafta sonu gri
+        const ince = { style: 'thin', color: { rgb: 'BFBFBF' } };
+        const kenar = { top: ince, bottom: ince, left: ince, right: ince };
+        const ILK_AY_SATIRI = 5;
+        aylar.forEach((ay, m) => {
+            const ayGunSayisi = new Date(PLAN_YILI, m + 1, 0).getDate();
+            for (let g = 1; g <= 31; g++) {
+                const ref = XLSX.utils.encode_cell({ r: ILK_AY_SATIRI + m, c: g });
+                if (!ws[ref]) ws[ref] = { t: 's', v: '' };
+                let dolgu = null, yazi = { color: { rgb: '000000' } };
+                if (g > ayGunSayisi) {
+                    dolgu = 'D9D9D9';
+                } else {
+                    const tarihStr = `${PLAN_YILI}-${String(m+1).padStart(2,'0')}-${String(g).padStart(2,'0')}`;
+                    const tatil = RESMI_TATILLER[tarihStr];
+                    const hg = new Date(PLAN_YILI, m, g).getDay();
+                    if (tatil && !tatil.yarim) { dolgu = 'F8CBAD'; yazi = { bold: true, color: { rgb: 'C00000' } }; }
+                    else if (tatil && tatil.yarim) { dolgu = 'FFE699'; yazi = { bold: true, color: { rgb: 'C65911' } }; }
+                    else if (hg === 0 || hg === 6) { dolgu = 'E7E6E6'; yazi = { color: { rgb: '7F7F7F' } }; }
+                    if (tatil) ws[ref].c = [{ a: 'Takvim', t: tatil.ad + (tatil.yarim ? ' (yarım gün)' : '') }];
+                }
+                ws[ref].s = { border: kenar, alignment: { horizontal: 'center' }, font: yazi };
+                if (dolgu) ws[ref].s.fill = { patternType: 'solid', fgColor: { rgb: dolgu } };
+            }
+        });
 
         XLSX.utils.book_append_sheet(wb, ws, `${PLAN_YILI}_Planlama`);
         XLSX.writeFile(wb, `Mersin_Kadastro_${PLAN_YILI}_Yillik_Izin_Cizelgesi.xlsx`);
