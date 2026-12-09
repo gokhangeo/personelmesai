@@ -346,5 +346,17 @@
     "yer": "",
     "aciklama": "",
     "tamamlandi": false
+  },
+  {
+    "id": "1796806046033",
+    "baslik": "SAĞLIK KONTROLLERİ YAPILACAK",
+    "kategori": "Görev",
+    "tarih": "2026-12-28",
+    "tumGun": false,
+    "baslangic": "09:00",
+    "bitis": "10:00",
+    "yer": "",
+    "aciklama": "",
+    "tamamlandi": false
   }
 ]
