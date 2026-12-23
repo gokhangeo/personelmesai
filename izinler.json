@@ -3048,19 +3048,19 @@
     "neden": "ARAZİ KONTROL"
   },
   {
-    "id": 1798027679690,
-    "adSoyad": "AYŞE ÇAKICI PEKÇETİN",
-    "izinTuru": "Saatlik",
-    "tarih": "2026-12-23",
-    "saatAraligi": "14:30 - 15:30",
-    "neden": ""
-  },
-  {
     "id": 1798027785107,
     "adSoyad": "NURHAN ARSLAN",
     "izinTuru": "Saatlik",
     "tarih": "2026-12-23",
     "saatAraligi": "15:00 - 16:00",
+    "neden": "ARAZİ KONTROL"
+  },
+  {
+    "id": 1798027679690,
+    "adSoyad": "AYŞE ÇAKICI PEKÇETİN",
+    "izinTuru": "Saatlik",
+    "tarih": "2026-12-23",
+    "saatAraligi": "14:30 - 15:30",
     "neden": "ARAZİ KONTROL"
   }
 ]
